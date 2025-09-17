@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  cv-builder:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
+      - CAMPAY_USERNAME=${CAMPAY_USERNAME}
+      - CAMPAY_PASSWORD=${CAMPAY_PASSWORD}
+      - NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL=${NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL}
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - cv-builder-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    networks:
+      - cv-builder-network
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - cv-builder
+    restart: unless-stopped
+    networks:
+      - cv-builder-network
+
+volumes:
+  redis_data:
+
+networks:
+  cv-builder-network:
+    driver: bridge
